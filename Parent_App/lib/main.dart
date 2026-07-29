@@ -2,11 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:netrack_chatroom/chatroom.dart';
 // LaunchScreen and AppTheme are exported via chatroom.dart
 
+const _apiBaseUrl = String.fromEnvironment(
+  'API_URL',
+  defaultValue: 'http://13.140.133.61:3000',
+);
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await ChatroomService.initialize(
-    apiBaseUrl: 'http://13.140.133.61:3000',
+    apiBaseUrl: _apiBaseUrl,
     firebaseOptions: null,
   );
 
