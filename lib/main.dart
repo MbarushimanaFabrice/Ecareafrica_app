@@ -26,6 +26,7 @@ class TestShellApp extends StatelessWidget {
     return MaterialApp(
       title: 'ECA Chatroom',
       debugShowCheckedModeBanner: false,
+      navigatorKey: ChatroomService.navigatorKey,
       theme: AppTheme.light,
       home: const LaunchScreen(),
     );
