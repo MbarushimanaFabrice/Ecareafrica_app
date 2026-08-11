@@ -484,7 +484,7 @@ npm run dev
 
 ### Run the Flutter test shell
 
-The app connects to the remote backend at `http://13.140.133.61:3000` — no local server needed.
+The app connects to the production backend at `https://backend.ecareafrica.net` — no local server needed.
 
 ```bash
 cd test_shell
@@ -1078,10 +1078,10 @@ Check the phone number format (must include country code: `+250...`). Password i
 The phone number is not registered as a parent in the `users` table (`role = 'parent'`). Confirm the number with the school admin.
 
 ### "Could not connect" on login
-The app points to `http://13.140.133.61:3000`. Check that:
-1. The remote server is running (`GET http://13.140.133.61:3000/health` should return `{"status":"ok"}`)
+The app points to `https://backend.ecareafrica.net`. Check that:
+1. The remote server is running (`GET https://backend.ecareafrica.net/health` should return `{"status":"ok"}`)
 2. Your device has internet access
-3. No firewall/VPN is blocking port 3000
+3. No firewall/VPN is blocking the connection
 
 For local development, override the URL: `flutter run --dart-define=API_URL=http://192.168.x.x:3000`
 

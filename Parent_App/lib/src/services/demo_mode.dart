@@ -9,7 +9,7 @@ import '../providers/threads_provider.dart';
 
 /// Global switch — when true the app skips login/OTP and boots straight
 /// into the parent shell with seeded data.
-const bool kDisableAuth = true;
+const bool kDisableAuth = false;
 
 /// Which demo shell to boot when [kDisableAuth] is true.
 /// Set to 'student' to preview the student 5-tab shell instead of the parent hub.
@@ -45,8 +45,14 @@ final UserContext demoParentContext = UserContext.fromJson({
     {
       'student_id': 'demo-student-001',
       'full_name': 'Ethan Thompson',
-      'class_id': 'grade-5',
-      'section': 'B',
+      'first_name': 'Ethan',
+      'last_name': 'Thompson',
+      'class': {'id': 'demo-class-5', 'name': 'Grade 5', 'level': 5},
+      'section': {
+        'id': 'demo-section-5b',
+        'name': 'B',
+        'full_name': 'Grade 5 B',
+      },
       'teachers': [
         {
           'teacher_id': 'demo-teacher-001',

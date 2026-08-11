@@ -4,7 +4,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 AVD_NAME="${1:-Pixel_4}"
-API_URL="${API_URL:-http://13.140.133.61:3000}"
+API_URL="${API_URL:-https://backend.ecareafrica.net}"
 
 sdk_dir_from_properties() {
   sed -n 's/^sdk\.dir=//p' "$SCRIPT_DIR/android/local.properties" 2>/dev/null | head -n 1

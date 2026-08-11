@@ -4,7 +4,7 @@ import 'package:netrack_chatroom/chatroom.dart';
 
 const _apiBaseUrl = String.fromEnvironment(
   'API_URL',
-  defaultValue: 'http://13.140.133.61:3000',
+  defaultValue: 'https://backend.ecareafrica.net',
 );
 
 void main() async {
@@ -26,6 +26,7 @@ class TestShellApp extends StatelessWidget {
     return MaterialApp(
       title: 'ECA Chatroom',
       debugShowCheckedModeBanner: false,
+      navigatorKey: ChatroomService.navigatorKey,
       theme: AppTheme.light,
       home: const LaunchScreen(),
     );

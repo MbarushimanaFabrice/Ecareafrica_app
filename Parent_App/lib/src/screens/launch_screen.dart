@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:provider/provider.dart';
 import '../models/user_context.dart';
+import '../providers/selected_child_provider.dart';
 import '../providers/threads_provider.dart';
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
@@ -47,7 +48,7 @@ class _LaunchScreenState extends State<LaunchScreen> {
       AuthService.instance.setUserContext(demoParentContext);
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => const ParentMainShell()),
+        MaterialPageRoute(builder: (_) => _parentShell(demoParentContext)),
       );
       return;
     }
@@ -56,17 +57,32 @@ class _LaunchScreenState extends State<LaunchScreen> {
     await AuthService.instance.restoreToken();
 
     if (AuthService.instance.isAuthenticated) {
-      try {
-        final res = await ApiService.getMe();
-        final ctx = UserContext.fromJson(
-          Map<String, dynamic>.from(res.data['data'] as Map),
-        );
-        AuthService.instance.setUserContext(ctx);
-        if (!mounted) return;
-        _goHome(ctx.role);
-        return;
-      } catch (_) {
-        await AuthService.instance.clearSession();
+      // A stored refresh token means the session came from the parent
+      // `/app/auth/*` flow, whose profile lives on a different endpoint than
+      // the legacy teacher `/me`.
+      if (AuthService.instance.currentRefreshToken != null) {
+        final ctx = await _restoreParent();
+        if (ctx != null) {
+          if (!mounted) return;
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (_) => _parentShell(ctx)),
+          );
+          return;
+        }
+      } else {
+        try {
+          final res = await ApiService.getMe();
+          final ctx = UserContext.fromJson(
+            Map<String, dynamic>.from(res.data['data'] as Map),
+          );
+          AuthService.instance.setUserContext(ctx);
+          if (!mounted) return;
+          _goHome(ctx.role);
+          return;
+        } catch (_) {
+          await AuthService.instance.clearSession();
+        }
       }
     }
 
@@ -74,6 +90,34 @@ class _LaunchScreenState extends State<LaunchScreen> {
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(builder: (_) => const TeacherParentLoginScreen()),
+    );
+  }
+
+  /// Returns the hydrated parent context, or null when the stored session is no
+  /// longer usable (the interceptor has already cleared it in that case).
+  Future<UserContext?> _restoreParent() async {
+    try {
+      final res = await ApiService.getParentProfile();
+      final profile = Map<String, dynamic>.from(res.data['data'] as Map);
+      final ctx = UserContext.fromJson({
+        ...profile,
+        'user_id': profile['id'],
+        'role': 'parent',
+      });
+      AuthService.instance.setUserContext(ctx);
+      return ctx;
+    } catch (_) {
+      await AuthService.instance.clearSession();
+      return null;
+    }
+  }
+
+  /// The shell owns child scoping, so it must always be wrapped in a
+  /// [SelectedChildProvider] — the dashboard watches it unconditionally.
+  Widget _parentShell(UserContext? ctx) {
+    return ChangeNotifierProvider(
+      create: (_) => SelectedChildProvider()..hydrateFrom(ctx),
+      child: const ParentMainShell(),
     );
   }
 
@@ -85,8 +129,7 @@ class _LaunchScreenState extends State<LaunchScreen> {
         child: const TeacherHomeScreen(),
       );
     } else if (role == 'parent' || role == 'school_admin') {
-      // Parents land on the attendance shell; chat is reachable from there.
-      home = const ParentMainShell();
+      home = _parentShell(AuthService.instance.userContext);
     } else {
       // Students get their own 5-tab shell
       // (Timetable / Attendance / Assignments / Results / Notifications).

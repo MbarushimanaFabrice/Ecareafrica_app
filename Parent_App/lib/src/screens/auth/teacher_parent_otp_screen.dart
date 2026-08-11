@@ -2,17 +2,27 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:provider/provider.dart';
 import '../../models/user_context.dart';
+import '../../providers/selected_child_provider.dart';
 import '../../providers/threads_provider.dart';
 import '../../services/api_service.dart';
 import '../../services/auth_service.dart';
 import '../../theme/app_theme.dart';
 import '../teacher/teacher_home_screen.dart';
-import '../parent/child_selection_screen.dart';
+import '../parent/parent_main_shell.dart';
 
 class TeacherParentOtpScreen extends StatefulWidget {
   final String phone;
 
-  const TeacherParentOtpScreen({super.key, required this.phone});
+  /// Parents authenticate against the `/app/auth/*` endpoints, which return an
+  /// access + refresh token pair and the full parent profile. Teachers still go
+  /// through the legacy shared verify endpoint.
+  final bool isParent;
+
+  const TeacherParentOtpScreen({
+    super.key,
+    required this.phone,
+    this.isParent = false,
+  });
 
   @override
   State<TeacherParentOtpScreen> createState() => _TeacherParentOtpScreenState();
@@ -27,8 +37,12 @@ class _TeacherParentOtpScreenState extends State<TeacherParentOtpScreen> {
 
   @override
   void dispose() {
-    for (final c in _controllers) c.dispose();
-    for (final f in _focusNodes) f.dispose();
+    for (final c in _controllers) {
+      c.dispose();
+    }
+    for (final f in _focusNodes) {
+      f.dispose();
+    }
     super.dispose();
   }
 
@@ -39,56 +53,26 @@ class _TeacherParentOtpScreenState extends State<TeacherParentOtpScreen> {
       setState(() => _error = 'Please enter the complete 6-digit OTP.');
       return;
     }
-    setState(() { _loading = true; _error = null; });
+    if (_loading) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
 
     try {
-      final res = await ApiService.verifyOtp(widget.phone, _otp);
-      final token = res.data['token'] as String;
-      final role  = res.data['role']  as String;
-
-      await AuthService.instance.setToken(token);
-
-      // Hydrate user context before navigating
-      try {
-        final ctxRes = await ApiService.getMe();
-        final ctx = UserContext.fromJson(
-          Map<String, dynamic>.from(ctxRes.data['data'] as Map),
-        );
-        AuthService.instance.setUserContext(ctx);
-      } catch (_) {
-        // Non-fatal — proceed anyway
-      }
-
-      if (!mounted) return;
-
-      if (role == 'teacher') {
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(
-            builder: (_) => ChangeNotifierProvider(
-              create: (_) => ThreadsProvider(),
-              child: const TeacherHomeScreen(),
-            ),
-          ),
-          (_) => false,
-        );
+      if (widget.isParent) {
+        await _verifyParent();
       } else {
-        // parent / school_admin
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(
-            builder: (_) => ChangeNotifierProvider(
-              create: (_) => ThreadsProvider(),
-              child: const ChildSelectionScreen(),
-            ),
-          ),
-          (_) => false,
-        );
+        await _verifyTeacher();
       }
     } catch (e) {
+      if (!mounted) return;
       setState(() {
-        _error = 'Incorrect OTP. Check the SMS sent to your phone and try again.';
-        for (final c in _controllers) c.clear();
+        _error =
+            'Incorrect OTP. Check the SMS sent to your phone and try again.';
+        for (final c in _controllers) {
+          c.clear();
+        }
         _focusNodes[0].requestFocus();
       });
     } finally {
@@ -96,9 +80,73 @@ class _TeacherParentOtpScreenState extends State<TeacherParentOtpScreen> {
     }
   }
 
+  Future<void> _verifyParent() async {
+    final res = await ApiService.parentVerifyOtp(widget.phone, _otp);
+    final data = Map<String, dynamic>.from(res.data['data'] as Map);
+
+    // The backend rotates the refresh token, so both must be persisted.
+    await AuthService.instance.setToken(data['accessToken'] as String);
+    await AuthService.instance.setRefreshToken(data['refreshToken'] as String);
+
+    final profile = Map<String, dynamic>.from(data['parent'] as Map);
+    final ctx = UserContext.fromJson({
+      ...profile,
+      'user_id': profile['id'],
+      'role': 'parent',
+    });
+    AuthService.instance.setUserContext(ctx);
+
+    if (!mounted) return;
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(
+        builder: (_) => MultiProvider(
+          providers: [
+            ChangeNotifierProvider(create: (_) => ThreadsProvider()),
+            ChangeNotifierProvider(
+              create: (_) => SelectedChildProvider()..hydrateFrom(ctx),
+            ),
+          ],
+          child: const ParentMainShell(),
+        ),
+      ),
+      (_) => false,
+    );
+  }
+
+  Future<void> _verifyTeacher() async {
+    final res = await ApiService.verifyOtp(widget.phone, _otp);
+    final token = res.data['token'] as String;
+
+    await AuthService.instance.setToken(token);
+
+    // Hydrate user context before navigating
+    try {
+      final ctxRes = await ApiService.getMe();
+      final ctx = UserContext.fromJson(
+        Map<String, dynamic>.from(ctxRes.data['data'] as Map),
+      );
+      AuthService.instance.setUserContext(ctx);
+    } catch (_) {
+      // Non-fatal — proceed anyway
+    }
+
+    if (!mounted) return;
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ChangeNotifierProvider(
+          create: (_) => ThreadsProvider(),
+          child: const TeacherHomeScreen(),
+        ),
+      ),
+      (_) => false,
+    );
+  }
+
   void _onDigitEntered(int index, String value) {
     if (value.isNotEmpty && index < 5) _focusNodes[index + 1].requestFocus();
-    if (value.isEmpty  && index > 0) _focusNodes[index - 1].requestFocus();
+    if (value.isEmpty && index > 0) _focusNodes[index - 1].requestFocus();
     if (_otp.length == 6) _verify();
   }
 
@@ -119,38 +167,43 @@ class _TeacherParentOtpScreenState extends State<TeacherParentOtpScreen> {
               // ── Header ────────────────────────────────────────────────────
               Expanded(
                 flex: 2,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      width: 76,
-                      height: 76,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: const Icon(Icons.sms_rounded,
-                          size: 38, color: Colors.white),
-                    ).animate().scale(duration: 500.ms, curve: Curves.elasticOut),
-                    const SizedBox(height: 16),
-                    const Text(
-                      'Enter OTP',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 24,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ).animate(delay: 150.ms).fadeIn(),
-                    const SizedBox(height: 6),
-                    Text(
-                      'A 6-digit code was sent to\n${widget.phone}',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.78),
-                        fontSize: 13,
-                      ),
-                    ).animate(delay: 250.ms).fadeIn(),
-                  ],
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        width: 76,
+                        height: 76,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: const Icon(Icons.sms_rounded,
+                            size: 38, color: Colors.white),
+                      )
+                          .animate()
+                          .scale(duration: 500.ms, curve: Curves.elasticOut),
+                      const SizedBox(height: 16),
+                      const Text(
+                        'Enter OTP',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 24,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ).animate(delay: 150.ms).fadeIn(),
+                      const SizedBox(height: 6),
+                      Text(
+                        'A 6-digit code was sent to\n${widget.phone}',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.78),
+                          fontSize: 13,
+                        ),
+                      ).animate(delay: 250.ms).fadeIn(),
+                    ],
+                  ),
                 ),
               ),
 
@@ -161,83 +214,80 @@ class _TeacherParentOtpScreenState extends State<TeacherParentOtpScreen> {
                   width: double.infinity,
                   decoration: const BoxDecoration(
                     color: AppColors.background,
-                    borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+                    borderRadius:
+                        BorderRadius.vertical(top: Radius.circular(32)),
                   ),
-                  padding: const EdgeInsets.all(28),
-                  child: Column(
-                    children: [
-                      const SizedBox(height: 8),
-
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: List.generate(
-                          6,
-                          (i) => _OtpBox(
-                            controller: _controllers[i],
-                            focusNode: _focusNodes[i],
-                            onChanged: (v) => _onDigitEntered(i, v),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(28),
+                    child: Column(
+                      children: [
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: List.generate(
+                            6,
+                            (i) => _OtpBox(
+                              controller: _controllers[i],
+                              focusNode: _focusNodes[i],
+                              onChanged: (v) => _onDigitEntered(i, v),
+                            ),
                           ),
                         ),
-                      ),
-
-                      if (_error != null) ...[
+                        if (_error != null) ...[
+                          const SizedBox(height: 16),
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: AppColors.error.withValues(alpha: 0.08),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.error_outline,
+                                    color: AppColors.error, size: 18),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(_error!,
+                                      style: const TextStyle(
+                                          color: AppColors.error,
+                                          fontSize: 13)),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 28),
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton(
+                            onPressed: _loading ? null : _verify,
+                            style: ElevatedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                            ),
+                            child: _loading
+                                ? const SizedBox(
+                                    width: 22,
+                                    height: 22,
+                                    child: CircularProgressIndicator(
+                                        strokeWidth: 2, color: AppColors.white),
+                                  )
+                                : const Text('Verify OTP',
+                                    style: TextStyle(fontSize: 16)),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        TextButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: const Text('← Back'),
+                        ),
                         const SizedBox(height: 16),
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: AppColors.error.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(Icons.error_outline,
-                                  color: AppColors.error, size: 18),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(_error!,
-                                    style: const TextStyle(
-                                        color: AppColors.error, fontSize: 13)),
-                              ),
-                            ],
-                          ),
+                        Text(
+                          'OTP expires in ${const String.fromEnvironment('OTP_MINUTES', defaultValue: '10')} minutes',
+                          style: const TextStyle(
+                              fontSize: 12, color: AppColors.textHint),
                         ),
                       ],
-
-                      const SizedBox(height: 28),
-
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: _loading ? null : _verify,
-                          style: ElevatedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                          ),
-                          child: _loading
-                              ? const SizedBox(
-                                  width: 22, height: 22,
-                                  child: CircularProgressIndicator(
-                                      strokeWidth: 2, color: AppColors.white),
-                                )
-                              : const Text('Verify OTP',
-                                  style: TextStyle(fontSize: 16)),
-                        ),
-                      ),
-
-                      const SizedBox(height: 12),
-
-                      TextButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: const Text('← Back'),
-                      ),
-
-                      const Spacer(),
-
-                      Text(
-                        'OTP expires in ${const String.fromEnvironment('OTP_MINUTES', defaultValue: '10')} minutes',
-                        style: const TextStyle(
-                            fontSize: 12, color: AppColors.textHint),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ).animate(delay: 150.ms).slideY(begin: 0.1, end: 0).fadeIn(),

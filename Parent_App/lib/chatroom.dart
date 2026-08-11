@@ -26,18 +26,12 @@ export 'src/screens/auth/teacher_parent_login_screen.dart';
 export 'src/screens/parent/parent_main_shell.dart';
 export 'src/screens/parent/dashboard/parent_dashboard_screen.dart';
 export 'src/screens/parent/attendance/attendance_shell.dart';
-export 'src/screens/parent/attendance/attendance_dashboard_screen.dart';
-export 'src/screens/parent/attendance/attendance_calendar_screen.dart';
-export 'src/screens/parent/attendance/attendance_history_screen.dart';
+export 'src/screens/parent/attendance/child_profile_screen.dart';
 export 'src/screens/parent/attendance/student_profile_screen.dart';
-export 'src/screens/parent/attendance/subscription_screen.dart';
 
 // Parent school-management modules
 export 'src/screens/parent/modules/fees_screen.dart';
-export 'src/screens/parent/modules/payments_screen.dart';
 export 'src/screens/parent/modules/notifications_screen.dart';
-export 'src/screens/parent/modules/visitor_approvals_screen.dart';
-export 'src/screens/parent/modules/boarding_screen.dart';
 export 'src/screens/parent/modules/reports_screen.dart';
 export 'src/screens/parent/modules/timetable_screen.dart';
 

@@ -176,7 +176,7 @@ class _ChildCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Class ${child.classId} — Section ${child.section}',
+                      child.classLabel,
                       style: const TextStyle(
                         fontSize: 13,
                         color: AppColors.textSecondary,

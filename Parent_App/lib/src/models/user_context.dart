@@ -1,5 +1,7 @@
 /// User context models — mirrors the user-context bridge API response.
 
+import 'app_models.dart' show SectionInfo;
+
 class TeacherStudentInfo {
   final String studentId;
   final String fullName;
@@ -105,26 +107,80 @@ class StudentInfo {
 class ChildInfo {
   final String studentId;
   final String fullName;
-  final String classId;
-  final String section;
+  final String firstName;
+  final String lastName;
+  final String? studentIdNumber;
+  final String? photoUrl;
+  final String? gender;
+  final String? dateOfBirth;
+  final String? studentType;
+  final ClassInfo? classInfo;
+  final SectionInfo? section;
   final List<TeacherContact> teachers;
 
   const ChildInfo({
     required this.studentId,
     required this.fullName,
-    required this.classId,
-    required this.section,
-    required this.teachers,
+    this.firstName = '',
+    this.lastName = '',
+    this.studentIdNumber,
+    this.photoUrl,
+    this.gender,
+    this.dateOfBirth,
+    this.studentType,
+    this.classInfo,
+    this.section,
+    this.teachers = const [],
   });
+
+  /// Human-readable "Grade 5 • Section B", falling back gracefully when the
+  /// student has no active section enrollment.
+  String get classLabel {
+    final className = classInfo?.name;
+    final sectionName = section?.name;
+    if (className != null && sectionName != null) {
+      return '$className • Section $sectionName';
+    }
+    return className ?? section?.fullName ?? 'Not enrolled';
+  }
 
   factory ChildInfo.fromJson(Map<String, dynamic> json) => ChildInfo(
     studentId: json['student_id'] as String,
     fullName: json['full_name'] as String,
-    classId: json['class_id'] as String,
-    section: json['section'] as String,
+    firstName: json['first_name'] as String? ?? '',
+    lastName: json['last_name'] as String? ?? '',
+    studentIdNumber: json['student_id_number'] as String?,
+    photoUrl: json['photo_url'] as String?,
+    gender: json['gender'] as String?,
+    dateOfBirth: json['date_of_birth'] as String?,
+    studentType: json['student_type'] as String?,
+    classInfo: json['class'] != null
+        ? ClassInfo.fromJson(json['class'] as Map<String, dynamic>)
+        : null,
+    section: json['section'] != null
+        ? SectionInfo.fromJson(json['section'] as Map<String, dynamic>)
+        : null,
     teachers: (json['teachers'] as List? ?? [])
         .map((t) => TeacherContact.fromJson(t as Map<String, dynamic>))
         .toList(),
+  );
+}
+
+class ClassInfo {
+  final String id;
+  final String name;
+  final int level;
+
+  const ClassInfo({
+    required this.id,
+    required this.name,
+    required this.level,
+  });
+
+  factory ClassInfo.fromJson(Map<String, dynamic> json) => ClassInfo(
+    id: json['id'] as String,
+    name: json['name'] as String,
+    level: json['level'] as int,
   );
 }
 
@@ -134,6 +190,7 @@ class UserContext {
   final String schoolId;
   final String role; // 'parent' | 'teacher' | 'student'
   final String fullName;
+  final String? phone;
 
   // Parent-specific
   final List<ChildInfo> children;
@@ -155,6 +212,7 @@ class UserContext {
     required this.schoolId,
     required this.role,
     required this.fullName,
+    this.phone,
     this.children = const [],
     this.subjects = const [],
     this.classes = const [],
@@ -171,6 +229,7 @@ class UserContext {
     schoolId: json['school_id'] as String,
     role: json['role'] as String,
     fullName: json['full_name'] as String,
+    phone: json['phone'] as String?,
     children: (json['children'] as List? ?? [])
         .map((c) => ChildInfo.fromJson(c as Map<String, dynamic>))
         .toList(),

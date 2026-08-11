@@ -14,10 +14,10 @@ class TeacherParentLoginScreen extends StatefulWidget {
 }
 
 class _TeacherParentLoginScreenState extends State<TeacherParentLoginScreen> {
-  final _phoneController    = TextEditingController();
+  final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
-  bool _isParent     = false;   // false = teacher tab, true = parent tab
-  bool _loading      = false;
+  bool _isParent = false; // false = teacher tab, true = parent tab
+  bool _loading = false;
   bool _showPassword = false;
   String? _error;
 
@@ -29,7 +29,7 @@ class _TeacherParentLoginScreenState extends State<TeacherParentLoginScreen> {
   }
 
   Future<void> _sendOtp() async {
-    final phone    = _phoneController.text.trim();
+    final phone = _phoneController.text.trim();
     final password = _passwordController.text;
 
     if (phone.isEmpty) {
@@ -41,11 +41,14 @@ class _TeacherParentLoginScreenState extends State<TeacherParentLoginScreen> {
       return;
     }
 
-    setState(() { _loading = true; _error = null; });
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
 
     try {
       if (_isParent) {
-        await ApiService.parentRequestOtp(phone);
+        await ApiService.parentSendOtp(phone);
       } else {
         await ApiService.login(phone, password);
       }
@@ -54,7 +57,8 @@ class _TeacherParentLoginScreenState extends State<TeacherParentLoginScreen> {
       Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (_) => TeacherParentOtpScreen(phone: phone),
+          builder: (_) =>
+              TeacherParentOtpScreen(phone: phone, isParent: _isParent),
         ),
       );
     } catch (e) {
@@ -96,7 +100,11 @@ class _TeacherParentLoginScreenState extends State<TeacherParentLoginScreen> {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [AppColors.primaryDark, AppColors.primary, Color(0xFF1976D2)],
+            colors: [
+              AppColors.primaryDark,
+              AppColors.primary,
+              Color(0xFF1976D2)
+            ],
           ),
         ),
         child: SafeArea(
@@ -105,48 +113,53 @@ class _TeacherParentLoginScreenState extends State<TeacherParentLoginScreen> {
               // ── Branding strip ───────────────────────────────────────────
               Expanded(
                 flex: 2,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      width: 72,
-                      height: 72,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(18),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.2),
-                            blurRadius: 16,
-                            offset: const Offset(0, 6),
-                          ),
-                        ],
-                      ),
-                      padding: const EdgeInsets.all(8),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: Image.asset(
-                          'assets/images/logo.png',
-                          fit: BoxFit.contain,
-                          errorBuilder: (_, __, ___) => const Icon(
-                            Icons.school_rounded,
-                            size: 40,
-                            color: AppColors.primaryDark,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        width: 72,
+                        height: 72,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(18),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.2),
+                              blurRadius: 16,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
+                        ),
+                        padding: const EdgeInsets.all(8),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Image.asset(
+                            'assets/images/logo.png',
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) => const Icon(
+                              Icons.school_rounded,
+                              size: 40,
+                              color: AppColors.primaryDark,
+                            ),
                           ),
                         ),
-                      ),
-                    ).animate().scale(duration: 500.ms, curve: Curves.elasticOut),
-                    const SizedBox(height: 10),
-                    const Text(
-                      'ECareAfrica',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.5,
-                      ),
-                    ).animate(delay: 200.ms).fadeIn(),
-                  ],
+                      )
+                          .animate()
+                          .scale(duration: 500.ms, curve: Curves.elasticOut),
+                      const SizedBox(height: 10),
+                      const Text(
+                        'ECareAfrica',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.5,
+                        ),
+                      ).animate(delay: 200.ms).fadeIn(),
+                    ],
+                  ),
                 ),
               ),
 
@@ -157,7 +170,8 @@ class _TeacherParentLoginScreenState extends State<TeacherParentLoginScreen> {
                   width: double.infinity,
                   decoration: const BoxDecoration(
                     color: AppColors.background,
-                    borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+                    borderRadius:
+                        BorderRadius.vertical(top: Radius.circular(32)),
                   ),
                   padding: const EdgeInsets.fromLTRB(28, 28, 28, 24),
                   child: SingleChildScrollView(
@@ -273,7 +287,8 @@ class _TeacherParentLoginScreenState extends State<TeacherParentLoginScreen> {
                               children: [
                                 const TextSpan(
                                   text: 'Are you a student? ',
-                                  style: TextStyle(color: AppColors.textSecondary),
+                                  style:
+                                      TextStyle(color: AppColors.textSecondary),
                                 ),
                                 TextSpan(
                                   text: 'Click here',
@@ -298,7 +313,8 @@ class _TeacherParentLoginScreenState extends State<TeacherParentLoginScreen> {
                               color: AppColors.error.withValues(alpha: 0.08),
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(
-                                  color: AppColors.error.withValues(alpha: 0.3)),
+                                  color:
+                                      AppColors.error.withValues(alpha: 0.3)),
                             ),
                             child: Row(
                               children: [
@@ -308,7 +324,8 @@ class _TeacherParentLoginScreenState extends State<TeacherParentLoginScreen> {
                                 Expanded(
                                   child: Text(_error!,
                                       style: const TextStyle(
-                                          color: AppColors.error, fontSize: 13)),
+                                          color: AppColors.error,
+                                          fontSize: 13)),
                                 ),
                               ],
                             ),

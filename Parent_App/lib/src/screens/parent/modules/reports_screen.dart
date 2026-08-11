@@ -1,270 +1,317 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import '../../../models/school_models.dart';
-import '../../../services/school_seed_data.dart';
+import '../../../models/app_models.dart';
+import '../../../models/user_context.dart';
+import '../../../services/api_service.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/common/section_scaffold.dart';
 
-/// Reports module — term report cards with per-subject grades & remarks.
-class ReportsScreen extends StatelessWidget {
-  const ReportsScreen({super.key});
+/// Reports module — published term report cards fetched from the backend.
+///
+/// Only report cards for terms where the school has published results are
+/// shown; the API never returns unpublished data.
+class ReportsScreen extends StatefulWidget {
+  final ChildInfo child;
+
+  const ReportsScreen({super.key, required this.child});
 
   @override
-  Widget build(BuildContext context) {
-    const report = SchoolSeedData.reportCard;
-    const past = SchoolSeedData.pastReports;
-
-    return SectionScaffold(
-      title: 'Reports',
-      subtitle: report.term,
-      icon: Icons.assessment_rounded,
-      accent: AppColors.modReports,
-      headerContent: _summaryCard(report),
-      actions: [
-        Builder(
-          builder: (context) => IconButton(
-            icon: const Icon(Icons.download_rounded, color: AppColors.white),
-            tooltip: 'Download PDF',
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('PDF download coming soon')),
-            ),
-          ),
-        ),
-      ],
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _label('Subject Grades'),
-          const SizedBox(height: 10),
-          for (var i = 0; i < report.grades.length; i++) ...[
-            _GradeTile(grade: report.grades[i])
-                .animate(delay: (i * 55).ms)
-                .fadeIn(duration: 280.ms)
-                .slideX(begin: 0.05, end: 0),
-            const SizedBox(height: 10),
-          ],
-          const SizedBox(height: 8),
-          _remarkCard(report.teacherRemark)
-              .animate(delay: 300.ms)
-              .fadeIn(duration: 300.ms),
-          const SizedBox(height: 20),
-          _label('Previous Terms'),
-          const SizedBox(height: 10),
-          for (final r in past) ...[
-            _PastReportTile(report: r),
-            const SizedBox(height: 10),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _summaryCard(ReportCard r) {
-    Widget stat(String label, String value) => Column(
-          children: [
-            Text(value,
-                style: const TextStyle(
-                    color: AppColors.white,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800)),
-            Text(label,
-                style: TextStyle(
-                    color: AppColors.white.withValues(alpha: 0.8),
-                    fontSize: 11.5)),
-          ],
-        );
-
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppColors.white.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.white.withValues(alpha: 0.18)),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: [
-          stat('Average', '${r.overallAverage.toStringAsFixed(1)}%'),
-          _divider(),
-          stat('Position', '${r.classPosition}/${r.classSize}'),
-          _divider(),
-          stat('Subjects', '${r.grades.length}'),
-        ],
-      ),
-    );
-  }
-
-  Widget _divider() => Container(
-        width: 1,
-        height: 38,
-        color: AppColors.white.withValues(alpha: 0.2),
-      );
-
-  Widget _remarkCard(String remark) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.primarySurface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.primaryLight.withValues(alpha: 0.3)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Row(
-            children: [
-              Icon(Icons.format_quote_rounded,
-                  color: AppColors.primary, size: 20),
-              SizedBox(width: 8),
-              Text("Class Teacher's Remark",
-                  style: TextStyle(
-                      color: AppColors.primaryDark,
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w700)),
-            ],
-          ),          const SizedBox(height: 8),
-          Text(remark,
-              style: const TextStyle(
-                  color: AppColors.textPrimary, fontSize: 13.5, height: 1.5)),
-        ],
-      ),
-    );
-  }
-
-  Widget _label(String text) => Text(text,
-      style: const TextStyle(
-        color: AppColors.primaryDark,
-        fontSize: 17,
-        fontWeight: FontWeight.w700,
-      ));
+  State<ReportsScreen> createState() => _ReportsScreenState();
 }
 
-class _GradeTile extends StatelessWidget {
-  final SubjectGrade grade;
-  const _GradeTile({required this.grade});
+class _ReportsScreenState extends State<ReportsScreen> {
+  List<PublishedReportCard> _reports = [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadReports();
+  }
+
+  Future<void> _loadReports() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final res = await ApiService.getChildReports(widget.child.studentId);
+      final data = res.data['data'] as Map<String, dynamic>? ?? {};
+      setState(() {
+        _reports = ReportsResponse.fromJson(data).reports;
+      });
+    } catch (e) {
+      setState(() => _error = 'Failed to load reports. Pull to retry.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    return SectionScaffold(
+      title: 'Reports',
+      subtitle: '${widget.child.fullName}',
+      icon: Icons.assessment_rounded,
+      accent: AppColors.modReports,
+      child: RefreshIndicator(
+        onRefresh: _loadReports,
+        color: AppColors.modReports,
+        child: _loading
+            ? const SizedBox(
+                height: 300,
+                child: Center(child: CircularProgressIndicator()),
+              )
+            : _error != null
+                ? SizedBox(
+                    height: 300,
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(32),
+                        child: Text(_error!,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                                color: AppColors.textSecondary)),
+                      ),
+                    ),
+                  )
+                : _reports.isEmpty
+                    ? SizedBox(
+                        height: 300,
+                        child: ListView(
+                          children: const [
+                            SizedBox(height: 60),
+                            Icon(Icons.description_outlined,
+                                size: 64, color: AppColors.textHint),
+                            SizedBox(height: 16),
+                            Center(
+                              child: Text(
+                                'No published reports yet',
+                                style: TextStyle(
+                                    color: AppColors.textSecondary,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                            SizedBox(height: 6),
+                            Center(
+                              child: Text(
+                                'Reports appear here once your school '
+                                'publishes results.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                    color: AppColors.textHint, fontSize: 13),
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    : ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        children: [
+                          const SizedBox(height: 6),
+                          for (var i = 0; i < _reports.length; i++) ...[
+                            _ReportCardSection(report: _reports[i])
+                                .animate(delay: (i * 60).ms)
+                                .fadeIn(duration: 280.ms)
+                                .slideY(begin: 0.06, end: 0),
+                            const SizedBox(height: 14),
+                          ],
+                        ],
+                      ),
+      ),
+    );
+  }
+}
+
+class _ReportCardSection extends StatelessWidget {
+  final PublishedReportCard report;
+
+  const _ReportCardSection({required this.report});
+
+  @override
+  Widget build(BuildContext context) {
+    final isCurrent = report.term.isCurrent;
+    final subjects = report.subjects;
+
     return Container(
-      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.cardBorder),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isCurrent
+              ? AppColors.modReports.withValues(alpha: 0.5)
+              : AppColors.cardBorder,
+        ),
         boxShadow: AppGradients.softShadow,
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: 46,
-            height: 46,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             decoration: BoxDecoration(
-              color: grade.color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(12),
+              color: isCurrent
+                  ? AppColors.modReports.withValues(alpha: 0.08)
+                  : AppColors.primarySurface,
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(16)),
             ),
-            child: Center(
-              child: Text(grade.grade,
-                  style: TextStyle(
-                      color: grade.color,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800)),
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
               children: [
-                Text(grade.subject,
-                    style: const TextStyle(
-                        color: AppColors.primaryDark,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700)),
-                const SizedBox(height: 6),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: LinearProgressIndicator(
-                    value: grade.score / 100,
-                    minHeight: 6,
-                    backgroundColor: AppColors.background,
-                    valueColor: AlwaysStoppedAnimation(grade.color),
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: AppColors.modReports.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: const Icon(Icons.description_rounded,
+                      color: AppColors.modReports, size: 21),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(report.term.label,
+                                style: const TextStyle(
+                                    color: AppColors.primaryDark,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w800)),
+                          ),
+                          if (isCurrent) ...[
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: AppColors.modReports,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: const Text('CURRENT',
+                                  style: TextStyle(
+                                      color: AppColors.white,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 0.4)),
+                            ),
+                          ],
+                        ],
+                      ),
+                      if (subjects.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          '${subjects.length} subjects'
+                          '${report.overallAverage != null ? ' • Avg ${report.overallAverage!.toStringAsFixed(1)}%' : ''}'
+                          '${report.classPosition != null ? ' • Pos ${report.classPosition}' : ''}',
+                          style: const TextStyle(
+                              color: AppColors.textSecondary, fontSize: 12.5),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 14),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text('${grade.score.toStringAsFixed(0)}%',
-                  style: TextStyle(
-                      color: grade.color,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800)),
-              Text(grade.remark,
-                  style: const TextStyle(
-                      color: AppColors.textSecondary, fontSize: 11.5)),
-            ],
-          ),
+          if (subjects.isEmpty)
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text(
+                'No published results for this term yet.',
+                style: TextStyle(
+                    color: AppColors.textSecondary, fontSize: 13.5),
+              ),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+              child: Column(
+                children: [
+                  for (var i = 0; i < subjects.length; i++) ...[
+                    if (i > 0) const SizedBox(height: 12),
+                    _GradeRow(grade: subjects[i]),
+                  ],
+                ],
+              ),
+            ),
         ],
       ),
     );
   }
 }
 
-class _PastReportTile extends StatelessWidget {
-  final ReportCard report;
-  const _PastReportTile({required this.report});
+class _GradeRow extends StatelessWidget {
+  final ReportSubjectGrade grade;
+
+  const _GradeRow({required this.grade});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.cardBorder),
-        boxShadow: AppGradients.softShadow,
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: AppColors.modReports.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(Icons.description_rounded,
-                color: AppColors.modReports),
+    final pct = grade.percentage;
+    final pctLabel = grade.isAbsent
+        ? 'ABS'
+        : pct != null
+            ? '${pct.round()}%'
+            : '—';
+    final color = grade.isAbsent
+        ? AppColors.textHint
+        : (pct ?? 0) >= 80
+            ? const Color(0xFF22C55E)
+            : (pct ?? 0) >= 65
+                ? AppColors.modReports
+                : (pct ?? 0) >= 50
+                    ? const Color(0xFFF59E0B)
+                    : const Color(0xFFEF4444);
+
+    return Row(
+      children: [
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(11),
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(report.term,
+          child: Center(
+            child: Text(
+              grade.grade ?? '—',
+              style: TextStyle(
+                  color: color, fontSize: 15, fontWeight: FontWeight.w800),
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(grade.subjectName,
+                  style: const TextStyle(
+                      color: AppColors.primaryDark,
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700)),
+              if (grade.comments != null && grade.comments!.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(grade.comments!,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        color: AppColors.primaryDark,
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w700)),
-                Text(
-                    'Avg ${report.overallAverage.toStringAsFixed(1)}% • Position ${report.classPosition}/${report.classSize}',
-                    style: const TextStyle(
-                        color: AppColors.textSecondary, fontSize: 12.5)),
+                        color: AppColors.textSecondary, fontSize: 12)),
               ],
-            ),
+            ],
           ),
-          IconButton(
-            icon: const Icon(Icons.download_rounded,
-                color: AppColors.textHint, size: 20),
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('PDF download coming soon')),
-            ),
-          ),
-        ],
-      ),
+        ),
+        const SizedBox(width: 12),
+        Text(pctLabel,
+            style: TextStyle(
+                color: color, fontSize: 15, fontWeight: FontWeight.w800)),
+      ],
     );
   }
 }

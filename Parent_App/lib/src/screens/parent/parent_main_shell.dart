@@ -6,6 +6,7 @@ import '../../theme/app_theme.dart';
 import 'dashboard/parent_dashboard_screen.dart';
 import 'parent_home_screen.dart';
 import 'attendance/student_profile_screen.dart';
+import 'modules/api_notifications_screen.dart';
 import 'modules/notifications_screen.dart';
 
 /// Parent-side main shell — 4-tab bottom navigation:
@@ -35,8 +36,12 @@ class _ParentMainShellState extends State<ParentMainShell> {
     final screens = [
       ParentDashboardScreen(onSwitchTab: _switchTab),
       _chatTab(),
-      const NotificationsScreen(),
-      const StudentProfileScreen(),
+      // Demo mode has no server to read notifications from, so it keeps the
+      // seeded screen; authenticated sessions read parent_app_notifications.
+      kDisableAuth
+          ? const NotificationsScreen()
+          : const ApiNotificationsScreen(),
+      StudentProfileScreen(onOpenChat: () => _switchTab(1)),
     ];
 
     return Scaffold(

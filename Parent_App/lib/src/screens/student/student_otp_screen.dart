@@ -31,8 +31,7 @@ class _StudentOtpScreenState extends State<StudentOtpScreen> {
     super.dispose();
   }
 
-  String get _otp =>
-      _controllers.map((c) => c.text).join();
+  String get _otp => _controllers.map((c) => c.text).join();
 
   Future<void> _verify() async {
     if (_otp.length < 6) {
@@ -71,7 +70,8 @@ class _StudentOtpScreenState extends State<StudentOtpScreen> {
       );
     } catch (e) {
       setState(() {
-        _error = 'Incorrect OTP. Check the SMS sent to your parent\'s phone and try again.';
+        _error =
+            'Incorrect OTP. Check the SMS sent to your parent\'s phone and try again.';
         for (final c in _controllers) c.clear();
         _focusNodes[0].requestFocus();
       });
@@ -107,38 +107,43 @@ class _StudentOtpScreenState extends State<StudentOtpScreen> {
               // Header
               Expanded(
                 flex: 2,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      width: 80,
-                      height: 80,
-                      decoration: BoxDecoration(
-                        color: AppColors.white.withValues(alpha:0.15),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: const Icon(Icons.sms_rounded,
-                          size: 40, color: AppColors.white),
-                    ).animate().scale(duration: 500.ms, curve: Curves.elasticOut),
-                    const SizedBox(height: 20),
-                    const Text(
-                      'Enter OTP',
-                      style: TextStyle(
-                        color: AppColors.white,
-                        fontSize: 26,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ).animate(delay: 200.ms).fadeIn(),
-                    const SizedBox(height: 8),
-                    Text(
-                      'A 6-digit code was sent to\nyour parent\'s phone',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: AppColors.white.withValues(alpha:0.75),
-                        fontSize: 14,
-                      ),
-                    ).animate(delay: 300.ms).fadeIn(),
-                  ],
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        width: 80,
+                        height: 80,
+                        decoration: BoxDecoration(
+                          color: AppColors.white.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: const Icon(Icons.sms_rounded,
+                            size: 40, color: AppColors.white),
+                      )
+                          .animate()
+                          .scale(duration: 500.ms, curve: Curves.elasticOut),
+                      const SizedBox(height: 20),
+                      const Text(
+                        'Enter OTP',
+                        style: TextStyle(
+                          color: AppColors.white,
+                          fontSize: 26,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ).animate(delay: 200.ms).fadeIn(),
+                      const SizedBox(height: 8),
+                      Text(
+                        'A 6-digit code was sent to\nyour parent\'s phone',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: AppColors.white.withValues(alpha: 0.75),
+                          fontSize: 14,
+                        ),
+                      ).animate(delay: 300.ms).fadeIn(),
+                    ],
+                  ),
                 ),
               ),
 
@@ -152,84 +157,85 @@ class _StudentOtpScreenState extends State<StudentOtpScreen> {
                     borderRadius:
                         BorderRadius.vertical(top: Radius.circular(32)),
                   ),
-                  padding: const EdgeInsets.all(28),
-                  child: Column(
-                    children: [
-                      const SizedBox(height: 8),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(28),
+                    child: Column(
+                      children: [
+                        const SizedBox(height: 8),
 
-                      // OTP boxes
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: List.generate(6, (i) => _OtpBox(
-                          controller: _controllers[i],
-                          focusNode: _focusNodes[i],
-                          onChanged: (v) => _onDigitEntered(i, v),
-                        )),
-                      ),
+                        // OTP boxes
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: List.generate(
+                              6,
+                              (i) => _OtpBox(
+                                    controller: _controllers[i],
+                                    focusNode: _focusNodes[i],
+                                    onChanged: (v) => _onDigitEntered(i, v),
+                                  )),
+                        ),
 
-                      if (_error != null) ...[
+                        if (_error != null) ...[
+                          const SizedBox(height: 16),
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: AppColors.error.withValues(alpha: 0.08),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.error_outline,
+                                    color: AppColors.error, size: 18),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(_error!,
+                                      style: const TextStyle(
+                                          color: AppColors.error,
+                                          fontSize: 13)),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+
+                        const SizedBox(height: 28),
+
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton(
+                            onPressed: _loading ? null : _verify,
+                            style: ElevatedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                            ),
+                            child: _loading
+                                ? const SizedBox(
+                                    width: 22,
+                                    height: 22,
+                                    child: CircularProgressIndicator(
+                                        strokeWidth: 2, color: AppColors.white),
+                                  )
+                                : const Text('Verify OTP',
+                                    style: TextStyle(fontSize: 16)),
+                          ),
+                        ),
+
                         const SizedBox(height: 16),
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: AppColors.error.withValues(alpha:0.08),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(Icons.error_outline,
-                                  color: AppColors.error, size: 18),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(_error!,
-                                    style: const TextStyle(
-                                        color: AppColors.error,
-                                        fontSize: 13)),
-                              ),
-                            ],
-                          ),
+
+                        TextButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: const Text('← Back to Student ID'),
+                        ),
+
+                        const SizedBox(height: 16),
+
+                        Text(
+                          'OTP expires in 10 minutes',
+                          style: TextStyle(
+                              fontSize: 12, color: AppColors.textHint),
                         ),
                       ],
-
-                      const SizedBox(height: 28),
-
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: _loading ? null : _verify,
-                          style: ElevatedButton.styleFrom(
-                            padding:
-                                const EdgeInsets.symmetric(vertical: 16),
-                          ),
-                          child: _loading
-                              ? const SizedBox(
-                                  width: 22,
-                                  height: 22,
-                                  child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: AppColors.white),
-                                )
-                              : const Text('Verify OTP',
-                                  style: TextStyle(fontSize: 16)),
-                        ),
-                      ),
-
-                      const SizedBox(height: 16),
-
-                      TextButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: const Text('← Back to Student ID'),
-                      ),
-
-                      const Spacer(),
-
-                      Text(
-                        'OTP expires in 10 minutes',
-                        style: TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textHint),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ).animate(delay: 200.ms).slideY(begin: 0.1, end: 0).fadeIn(),
@@ -279,8 +285,7 @@ class _OtpBox extends StatelessWidget {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide:
-                const BorderSide(color: AppColors.primary, width: 2),
+            borderSide: const BorderSide(color: AppColors.primary, width: 2),
           ),
           contentPadding: EdgeInsets.zero,
         ),

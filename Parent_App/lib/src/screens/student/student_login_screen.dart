@@ -25,7 +25,8 @@ class _StudentLoginScreenState extends State<StudentLoginScreen> {
   Future<void> _requestOtp() async {
     final id = _idController.text.trim();
     if (id.isEmpty) {
-      setState(() => _error = 'Please enter your Student ID or Enrollment Number.');
+      setState(
+          () => _error = 'Please enter your Student ID or Enrollment Number.');
       return;
     }
     setState(() {
@@ -84,40 +85,45 @@ class _StudentLoginScreenState extends State<StudentLoginScreen> {
                     ),
                     // Centred logo + title
                     Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 90,
-                            height: 90,
-                            decoration: BoxDecoration(
-                              color: AppColors.white.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(24),
-                            ),
-                            child: const Icon(Icons.school_rounded,
-                                size: 48, color: AppColors.white),
-                          )
-                              .animate()
-                              .scale(duration: 500.ms, curve: Curves.elasticOut),
-                          const SizedBox(height: 20),
-                          const Text(
-                            'Student Login',
-                            style: TextStyle(
-                              color: AppColors.white,
-                              fontSize: 26,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ).animate(delay: 200.ms).fadeIn().slideY(begin: 0.2),
-                          const SizedBox(height: 8),
-                          Text(
-                            'Enter your Student ID to receive\nan OTP on your parent\'s phone',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: AppColors.white.withValues(alpha: 0.75),
-                              fontSize: 14,
-                            ),
-                          ).animate(delay: 300.ms).fadeIn(),
-                        ],
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 90,
+                              height: 90,
+                              decoration: BoxDecoration(
+                                color: AppColors.white.withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(24),
+                              ),
+                              child: const Icon(Icons.school_rounded,
+                                  size: 48, color: AppColors.white),
+                            ).animate().scale(
+                                duration: 500.ms, curve: Curves.elasticOut),
+                            const SizedBox(height: 20),
+                            const Text(
+                              'Student Login',
+                              style: TextStyle(
+                                color: AppColors.white,
+                                fontSize: 26,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            )
+                                .animate(delay: 200.ms)
+                                .fadeIn()
+                                .slideY(begin: 0.2),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Enter your Student ID to receive\nan OTP on your parent\'s phone',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: AppColors.white.withValues(alpha: 0.75),
+                                fontSize: 14,
+                              ),
+                            ).animate(delay: 300.ms).fadeIn(),
+                          ],
+                        ),
                       ),
                     ),
                   ],
@@ -134,108 +140,109 @@ class _StudentLoginScreenState extends State<StudentLoginScreen> {
                     borderRadius:
                         BorderRadius.vertical(top: Radius.circular(32)),
                   ),
-                  padding: const EdgeInsets.all(28),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Roll Number',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      TextField(
-                        controller: _idController,
-                        keyboardType: TextInputType.text,
-                        textCapitalization: TextCapitalization.characters,
-                        decoration: const InputDecoration(
-                          hintText: 'e.g. ECA-2025-001',
-                          prefixIcon: Icon(Icons.badge_rounded,
-                              color: AppColors.primary),
-                        ),
-                        onSubmitted: (_) => _requestOtp(),
-                      ),
-
-                      if (_error != null) ...[
-                        const SizedBox(height: 12),
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: AppColors.error.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                                color: AppColors.error.withValues(alpha: 0.3)),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(28),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Roll Number',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textPrimary,
                           ),
-                          child: Row(
+                        ),
+                        const SizedBox(height: 10),
+                        TextField(
+                          controller: _idController,
+                          keyboardType: TextInputType.text,
+                          textCapitalization: TextCapitalization.characters,
+                          decoration: const InputDecoration(
+                            hintText: 'e.g. ECA-2025-001',
+                            prefixIcon: Icon(Icons.badge_rounded,
+                                color: AppColors.primary),
+                          ),
+                          onSubmitted: (_) => _requestOtp(),
+                        ),
+
+                        if (_error != null) ...[
+                          const SizedBox(height: 12),
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: AppColors.error.withValues(alpha: 0.08),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                  color:
+                                      AppColors.error.withValues(alpha: 0.3)),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.error_outline,
+                                    color: AppColors.error, size: 18),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    _error!,
+                                    style: const TextStyle(
+                                        color: AppColors.error, fontSize: 13),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+
+                        const SizedBox(height: 24),
+
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton(
+                            onPressed: _loading ? null : _requestOtp,
+                            style: ElevatedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                            ),
+                            child: _loading
+                                ? const SizedBox(
+                                    width: 22,
+                                    height: 22,
+                                    child: CircularProgressIndicator(
+                                        strokeWidth: 2, color: AppColors.white),
+                                  )
+                                : const Text('Send OTP',
+                                    style: TextStyle(fontSize: 16)),
+                          ),
+                        ),
+
+                        const SizedBox(height: 16),
+
+                        // Info note
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: AppColors.primarySurface,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Row(
                             children: [
-                              const Icon(Icons.error_outline,
-                                  color: AppColors.error, size: 18),
-                              const SizedBox(width: 8),
+                              Icon(Icons.info_outline_rounded,
+                                  color: AppColors.primary, size: 18),
+                              SizedBox(width: 10),
                               Expanded(
                                 child: Text(
-                                  _error!,
-                                  style: const TextStyle(
-                                      color: AppColors.error, fontSize: 13),
+                                  'The OTP will be sent to your parent\'s '
+                                  'registered phone number.',
+                                  style: TextStyle(
+                                      fontSize: 12,
+                                      color: AppColors.textSecondary),
                                 ),
                               ),
                             ],
                           ),
                         ),
                       ],
-
-                      const SizedBox(height: 24),
-
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: _loading ? null : _requestOtp,
-                          style: ElevatedButton.styleFrom(
-                            padding:
-                                const EdgeInsets.symmetric(vertical: 16),
-                          ),
-                          child: _loading
-                              ? const SizedBox(
-                                  width: 22,
-                                  height: 22,
-                                  child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: AppColors.white),
-                                )
-                              : const Text('Send OTP',
-                                  style: TextStyle(fontSize: 16)),
-                        ),
-                      ),
-
-                      const Spacer(),
-
-                      // Info note
-                      Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: AppColors.primarySurface,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Row(
-                          children: [
-                            Icon(Icons.info_outline_rounded,
-                                color: AppColors.primary, size: 18),
-                            SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                'The OTP will be sent to your parent\'s '
-                                'registered phone number.',
-                                style: TextStyle(
-                                    fontSize: 12,
-                                    color: AppColors.textSecondary),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ).animate(delay: 200.ms).slideY(begin: 0.1, end: 0).fadeIn(),

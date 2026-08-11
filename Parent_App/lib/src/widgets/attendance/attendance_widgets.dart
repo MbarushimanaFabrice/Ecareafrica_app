@@ -9,6 +9,7 @@ import '../../theme/app_theme.dart';
 class AttendanceCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
+  final EdgeInsetsGeometry? margin;
   final Color? color;
   final BorderSide? border;
 
@@ -16,6 +17,7 @@ class AttendanceCard extends StatelessWidget {
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(16),
+    this.margin,
     this.color,
     this.border,
   });
@@ -24,6 +26,7 @@ class AttendanceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
+      margin: margin,
       padding: padding,
       decoration: BoxDecoration(
         color: color ?? AppColors.white,
@@ -75,12 +78,10 @@ class StatusChip extends StatelessWidget {
 /// Shared top app bar for attendance screens.
 class AttendanceAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
-  final VoidCallback? onSettingsTap;
 
   const AttendanceAppBar({
     super.key,
     this.title = 'Attendance Tracker',
-    this.onSettingsTap,
   });
 
   @override
@@ -113,17 +114,6 @@ class AttendanceAppBar extends StatelessWidget implements PreferredSizeWidget {
           ),
         ],
       ),
-      actions: [
-        IconButton(
-          icon: const Icon(Icons.settings_outlined,
-              color: AppColors.primaryDark),
-          onPressed: onSettingsTap ??
-              () => ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Settings coming soon')),
-                  ),
-        ),
-        const SizedBox(width: 4),
-      ],
     );
   }
 }
