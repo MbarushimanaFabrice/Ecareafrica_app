@@ -22,13 +22,16 @@ class ApiService {
   /// tear down the session and return the user to the login screen.
   static void Function()? onSessionExpired;
 
-  /// [baseUrl] is the server root (e.g. `http://host:3000`). Every backend
-  /// route is mounted under `/api/v1`, so that prefix is appended here rather
-  /// than repeated in ~40 call sites. A caller that already includes it is
-  /// accepted as-is.
+  /// [baseUrl] may be the server root or the public `/api/` URL. The backend
+  /// currently serves application routes under `/api/v1`, so `/api/` is
+  /// normalized to `/api/v1` and callers do not need to repeat that prefix.
   static void configure({required String baseUrl}) {
     var root = baseUrl.replaceAll(RegExp(r'/+$'), '');
-    if (!root.endsWith('/api/v1')) root = '$root/api/v1';
+    if (root.endsWith('/api')) {
+      root = '$root/v1';
+    } else if (!root.endsWith('/api/v1')) {
+      root = '$root/api/v1';
+    }
     _baseUrl = root;
     final options = BaseOptions(
       baseUrl: root,
@@ -94,11 +97,12 @@ class ApiService {
     if (refreshToken == null) return false;
 
     try {
-      final res = await _refreshDio.post('/app/auth/refresh',
-          data: {'refreshToken': refreshToken});
+      final res = await _refreshDio
+          .post('/app/auth/refresh', data: {'refreshToken': refreshToken});
       final data = res.data['data'] as Map<String, dynamic>;
       await AuthService.instance.setToken(data['accessToken'] as String);
-      await AuthService.instance.setRefreshToken(data['refreshToken'] as String);
+      await AuthService.instance
+          .setRefreshToken(data['refreshToken'] as String);
       return true;
     } on DioException catch (e) {
       debugPrint('[ApiService] Refresh failed: ${e.response?.statusCode}');
@@ -115,8 +119,7 @@ class ApiService {
 
   // ── Threads ──────────────────────────────────────────────────────────────
 
-  static Future<Response> getThreads() =>
-      _dio.get('/chat/threads');
+  static Future<Response> getThreads() => _dio.get('/chat/threads');
 
   static Future<Response> createThread(Map<String, dynamic> body) =>
       _dio.post('/chat/threads', data: body);
@@ -146,21 +149,19 @@ class ApiService {
 
   // ── Search ────────────────────────────────────────────────────────────────
 
-  static Future<Response> globalSearch(String query) =>
-      _dio.get('/chat/search', queryParameters: {'q': query, 'scope': 'global'});
+  static Future<Response> globalSearch(String query) => _dio
+      .get('/chat/search', queryParameters: {'q': query, 'scope': 'global'});
 
   static Future<Response> threadSearch(String threadId, String query) =>
       _dio.get('/chat/search',
           queryParameters: {'q': query, 'thread_id': threadId});
 
-  static Future<Response> searchByRollNumber(String rollNumber) =>
-      _dio.get('/students/search',
-          queryParameters: {'roll_number': rollNumber});
+  static Future<Response> searchByRollNumber(String rollNumber) => _dio
+      .get('/students/search', queryParameters: {'roll_number': rollNumber});
 
   // ── Status ────────────────────────────────────────────────────────────────
 
-  static Future<Response> heartbeat() =>
-      _dio.put('/chat/status/heartbeat');
+  static Future<Response> heartbeat() => _dio.put('/chat/status/heartbeat');
 
   static Future<Response> getUserStatus(String userId) =>
       _dio.get('/chat/status/$userId');
@@ -175,8 +176,7 @@ class ApiService {
 
   // ── Children (parent) ─────────────────────────────────────────────────────
 
-  static Future<Response> getChildren() =>
-      _dio.get('/chat/children');
+  static Future<Response> getChildren() => _dio.get('/chat/children');
 
   static Future<Response> getTeachersForChild(String studentId) =>
       _dio.get('/chat/teachers', queryParameters: {'student_id': studentId});
@@ -197,15 +197,13 @@ class ApiService {
 
   // ── Unread count ──────────────────────────────────────────────────────────
 
-  static Future<Response> getUnreadCount() =>
-      _dio.get('/chat/unread-count');
+  static Future<Response> getUnreadCount() => _dio.get('/chat/unread-count');
 
   // ── User context (all roles) ──────────────────────────────────────────────────
 
   /// Fetches the full resolved user context for the currently authenticated user.
   /// Called by the splash screen after login to hydrate the client-side auth state.
-  static Future<Response> getMe() =>
-      _dio.get('/chat/me');
+  static Future<Response> getMe() => _dio.get('/chat/me');
 
   // ── Device token ──────────────────────────────────────────────────────────
 
@@ -226,19 +224,17 @@ class ApiService {
 
   // ── Parent App APIs ───────────────────────────────────────────────────────
 
-  static Future<Response> getParentProfile() =>
-      _dio.get('/app/parent/profile');
+  static Future<Response> getParentProfile() => _dio.get('/app/parent/profile');
 
   static Future<Response> getParentChildren() =>
       _dio.get('/app/parent/children');
 
   static Future<Response> getChildAttendance(String studentId,
           {String? from, String? to}) =>
-      _dio.get('/app/parent/children/$studentId/attendance',
-          queryParameters: {
-            if (from != null) 'from': from,
-            if (to != null) 'to': to,
-          });
+      _dio.get('/app/parent/children/$studentId/attendance', queryParameters: {
+        if (from != null) 'from': from,
+        if (to != null) 'to': to,
+      });
 
   static Future<Response> getChildGrades(String studentId) =>
       _dio.get('/app/parent/children/$studentId/grades');

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../models/app_models.dart';
-import '../../../services/api_service.dart';
+import '../../../services/app_notification_service.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/attendance/attendance_widgets.dart';
 
@@ -30,11 +30,8 @@ class _NotificationsScreenState extends State<ApiNotificationsScreen> {
       _error = null;
     });
     try {
-      final res = await ApiService.getParentNotifications();
-      final data = res.data['data'] as List;
-      _notifications = data
-          .map((j) => ParentNotification.fromJson(j as Map<String, dynamic>))
-          .toList();
+      await AppNotificationService.instance.refresh(showNewAlerts: false);
+      _notifications = AppNotificationService.instance.notifications;
       _unreadCount = _notifications.where((n) => !n.isRead).length;
     } catch (e) {
       _error = e.toString();
@@ -44,20 +41,11 @@ class _NotificationsScreenState extends State<ApiNotificationsScreen> {
 
   Future<void> _markRead(String id) async {
     try {
-      await ApiService.markNotificationRead(id);
+      await AppNotificationService.instance.markRead(id);
       setState(() {
         final idx = _notifications.indexWhere((n) => n.id == id);
         if (idx != -1) {
-          _notifications[idx] = ParentNotification(
-            id: _notifications[idx].id,
-            title: _notifications[idx].title,
-            body: _notifications[idx].body,
-            type: _notifications[idx].type,
-            studentId: _notifications[idx].studentId,
-            isRead: true,
-            metadata: _notifications[idx].metadata,
-            createdAt: _notifications[idx].createdAt,
-          );
+          _notifications[idx] = _notifications[idx].copyWith(isRead: true);
           _unreadCount = _notifications.where((n) => !n.isRead).length;
         }
       });
@@ -72,22 +60,34 @@ class _NotificationsScreenState extends State<ApiNotificationsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text('Notifications'),
-        backgroundColor: AppColors.primaryDark,
-        foregroundColor: Colors.white,
-        actions: [
-          if (_unreadCount > 0)
-            TextButton(
-              onPressed: _markAllRead,
-              child: const Text('Mark all read',
-                  style: TextStyle(color: Colors.white70, fontSize: 12)),
-            ),
-        ],
-      ),
-      body: _buildBody(),
+    return AnimatedBuilder(
+      animation: AppNotificationService.instance,
+      builder: (context, _) {
+        final liveItems = AppNotificationService.instance.notifications;
+        if (liveItems.isNotEmpty) {
+          _notifications = liveItems;
+          _unreadCount = liveItems.where((n) => !n.isRead).length;
+        }
+        return Scaffold(
+          backgroundColor: AppColors.background,
+          appBar: AppBar(
+            title: const Text('Notifications'),
+            backgroundColor: AppColors.primaryDark,
+            foregroundColor: Colors.white,
+            actions: [
+              if (_unreadCount > 0)
+                TextButton(
+                  onPressed: _markAllRead,
+                  child: const Text(
+                    'Mark all read',
+                    style: TextStyle(color: Colors.white70, fontSize: 12),
+                  ),
+                ),
+            ],
+          ),
+          body: _buildBody(),
+        );
+      },
     );
   }
 
@@ -102,8 +102,10 @@ class _NotificationsScreenState extends State<ApiNotificationsScreen> {
           children: [
             const Icon(Icons.error_outline, size: 48, color: Colors.red),
             const SizedBox(height: 12),
-            Text('Could not load notifications',
-                style: TextStyle(color: AppColors.textSecondary)),
+            const Text(
+              'Could not load notifications',
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: _loadNotifications,
@@ -118,19 +120,28 @@ class _NotificationsScreenState extends State<ApiNotificationsScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.notifications_none_rounded,
-                size: 80, color: AppColors.textSecondary.withValues(alpha: 0.3)),
+            Icon(
+              Icons.notifications_none_rounded,
+              size: 80,
+              color: AppColors.textSecondary.withValues(alpha: 0.3),
+            ),
             const SizedBox(height: 16),
-            Text('No notifications yet',
-                style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600)),
+            const Text(
+              'No notifications yet',
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
             const SizedBox(height: 6),
-            Text('Leave approvals and updates will appear here',
-                style: TextStyle(
-                    color: AppColors.textSecondary.withValues(alpha: 0.7),
-                    fontSize: 13)),
+            Text(
+              'Leave approvals and updates will appear here',
+              style: TextStyle(
+                color: AppColors.textSecondary.withValues(alpha: 0.7),
+                fontSize: 13,
+              ),
+            ),
           ],
         ),
       );
@@ -148,9 +159,10 @@ class _NotificationsScreenState extends State<ApiNotificationsScreen> {
               child: Text(
                 '$_unreadCount unread notification${_unreadCount > 1 ? 's' : ''}',
                 style: const TextStyle(
-                    color: AppColors.primaryDark,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600),
+                  color: AppColors.primaryDark,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           Expanded(
@@ -171,6 +183,8 @@ class _NotificationsScreenState extends State<ApiNotificationsScreen> {
       'leave_rejected': Icons.cancel_outlined,
       'payment_received': Icons.payments_outlined,
       'invoice_issued': Icons.receipt_long_outlined,
+      'grade_published': Icons.school_outlined,
+      'action_completed': Icons.check_circle_outline,
       'general': Icons.notifications_outlined,
     };
     final typeIcon = typeIcons[n.type] ?? Icons.notifications_outlined;
@@ -236,14 +250,21 @@ class _NotificationsScreenState extends State<ApiNotificationsScreen> {
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Text(n.body,
-                        style: const TextStyle(
-                            color: AppColors.textSecondary, fontSize: 13)),
+                    Text(
+                      n.body,
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 13,
+                      ),
+                    ),
                     const SizedBox(height: 6),
-                    Text(_formatDate(n.createdAt),
-                        style: TextStyle(
-                            color: AppColors.textSecondary.withValues(alpha: 0.6),
-                            fontSize: 11)),
+                    Text(
+                      _formatDate(n.createdAt),
+                      style: TextStyle(
+                        color: AppColors.textSecondary.withValues(alpha: 0.6),
+                        fontSize: 11,
+                      ),
+                    ),
                   ],
                 ),
               ),

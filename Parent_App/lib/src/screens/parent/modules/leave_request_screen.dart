@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../models/app_models.dart';
 import '../../../models/user_context.dart';
 import '../../../services/api_service.dart';
+import '../../../services/app_notification_service.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/attendance/attendance_widgets.dart';
 
@@ -44,7 +45,10 @@ class _LeaveRequestScreenState extends State<LeaveRequestScreen>
   }
 
   Future<void> _loadLeaves() async {
-    setState(() { _loadingLeaves = true; _leavesError = null; });
+    setState(() {
+      _loadingLeaves = true;
+      _leavesError = null;
+    });
     try {
       final res = await ApiService.getChildLeaves(widget.child.studentId);
       final data = res.data['data'] as List? ?? [];
@@ -71,18 +75,24 @@ class _LeaveRequestScreenState extends State<LeaveRequestScreen>
         'end_date': _endDate.toIso8601String().split('T')[0],
         'reason': _reasonController.text.trim(),
       });
+      await AppNotificationService.instance.refresh(showNewAlerts: false);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Leave request submitted successfully')),
+      );
+      AppNotificationService.instance.showActionAlert(
+        title: 'Leave Request Submitted',
+        body: 'Your request for ${widget.child.fullName} is awaiting approval.',
+        type: 'leave_submitted',
       );
       _reasonController.clear();
       _loadLeaves();
       _tabController.animateTo(1);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to submit: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Failed to submit: $e')));
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -100,7 +110,8 @@ class _LeaveRequestScreenState extends State<LeaveRequestScreen>
       setState(() {
         if (isStart) {
           _startDate = picked;
-          if (_endDate.isBefore(picked)) _endDate = picked.add(const Duration(days: 1));
+          if (_endDate.isBefore(picked))
+            _endDate = picked.add(const Duration(days: 1));
         } else {
           _endDate = picked;
         }
@@ -134,10 +145,7 @@ class _LeaveRequestScreenState extends State<LeaveRequestScreen>
       ),
       body: TabBarView(
         controller: _tabController,
-        children: [
-          _buildNewRequest(),
-          _buildHistory(),
-        ],
+        children: [_buildNewRequest(), _buildHistory()],
       ),
     );
   }
@@ -150,13 +158,18 @@ class _LeaveRequestScreenState extends State<LeaveRequestScreen>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Leave Type',
-                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+            const Text(
+              'Leave Type',
+              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+            ),
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
               value: _leaveType,
               items: const [
-                DropdownMenuItem(value: 'weekend', child: Text('Weekend Leave')),
+                DropdownMenuItem(
+                  value: 'weekend',
+                  child: Text('Weekend Leave'),
+                ),
                 DropdownMenuItem(value: 'emergency', child: Text('Emergency')),
                 DropdownMenuItem(value: 'medical', child: Text('Medical')),
                 DropdownMenuItem(value: 'family', child: Text('Family Event')),
@@ -165,46 +178,65 @@ class _LeaveRequestScreenState extends State<LeaveRequestScreen>
               onChanged: (v) => setState(() => _leaveType = v ?? 'weekend'),
               decoration: const InputDecoration(
                 border: OutlineInputBorder(),
-                contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 14,
+                ),
               ),
             ),
             const SizedBox(height: 20),
-            const Text('Start Date',
-                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+            const Text(
+              'Start Date',
+              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+            ),
             const SizedBox(height: 8),
             InkWell(
               onTap: () => _pickDate(true),
               child: Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 14,
+                ),
                 decoration: BoxDecoration(
                   border: Border.all(color: AppColors.divider),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Text(_formatDate(_startDate),
-                    style: const TextStyle(fontSize: 16)),
+                child: Text(
+                  _formatDate(_startDate),
+                  style: const TextStyle(fontSize: 16),
+                ),
               ),
             ),
             const SizedBox(height: 20),
-            const Text('End Date',
-                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+            const Text(
+              'End Date',
+              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+            ),
             const SizedBox(height: 8),
             InkWell(
               onTap: () => _pickDate(false),
               child: Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 14,
+                ),
                 decoration: BoxDecoration(
                   border: Border.all(color: AppColors.divider),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Text(_formatDate(_endDate),
-                    style: const TextStyle(fontSize: 16)),
+                child: Text(
+                  _formatDate(_endDate),
+                  style: const TextStyle(fontSize: 16),
+                ),
               ),
             ),
             const SizedBox(height: 20),
-            const Text('Reason (optional)',
-                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+            const Text(
+              'Reason (optional)',
+              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+            ),
             const SizedBox(height: 8),
             TextFormField(
               controller: _reasonController,
@@ -225,12 +257,17 @@ class _LeaveRequestScreenState extends State<LeaveRequestScreen>
                 ),
                 child: _submitting
                     ? const SizedBox(
-                        width: 22, height: 22,
+                        width: 22,
+                        height: 22,
                         child: CircularProgressIndicator(
-                            strokeWidth: 2, color: AppColors.white),
+                          strokeWidth: 2,
+                          color: AppColors.white,
+                        ),
                       )
-                    : const Text('Submit Leave Request',
-                        style: TextStyle(fontWeight: FontWeight.w600)),
+                    : const Text(
+                        'Submit Leave Request',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
               ),
             ),
           ],
@@ -248,8 +285,10 @@ class _LeaveRequestScreenState extends State<LeaveRequestScreen>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(_leavesError!,
-                style: const TextStyle(color: AppColors.textSecondary)),
+            Text(
+              _leavesError!,
+              style: const TextStyle(color: AppColors.textSecondary),
+            ),
             const SizedBox(height: 12),
             ElevatedButton(onPressed: _loadLeaves, child: const Text('Retry')),
           ],
@@ -263,10 +302,19 @@ class _LeaveRequestScreenState extends State<LeaveRequestScreen>
           Center(
             child: Column(
               children: [
-                Icon(Icons.logout_outlined, size: 64, color: AppColors.textHint),
+                Icon(
+                  Icons.logout_outlined,
+                  size: 64,
+                  color: AppColors.textHint,
+                ),
                 SizedBox(height: 16),
-                Text('No leave requests yet',
-                    style: TextStyle(color: AppColors.textSecondary, fontSize: 16)),
+                Text(
+                  'No leave requests yet',
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 16,
+                  ),
+                ),
               ],
             ),
           ),
@@ -293,15 +341,20 @@ class _LeaveRequestScreenState extends State<LeaveRequestScreen>
       builder: (ctx) => AlertDialog(
         title: const Text('Withdraw request?'),
         content: const Text(
-            'This leave request will be withdrawn. You can submit a new one afterwards.'),
+          'This leave request will be withdrawn. You can submit a new one afterwards.',
+        ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Keep')),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Keep'),
+          ),
           TextButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Withdraw',
-                  style: TextStyle(color: Color(0xFFEF4444)))),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text(
+              'Withdraw',
+              style: TextStyle(color: Color(0xFFEF4444)),
+            ),
+          ),
         ],
       ),
     );
@@ -309,14 +362,22 @@ class _LeaveRequestScreenState extends State<LeaveRequestScreen>
 
     try {
       await ApiService.cancelChildLeave(widget.child.studentId, leave.id);
+      await AppNotificationService.instance.refresh(showNewAlerts: false);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Leave request withdrawn')));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Leave request withdrawn')));
+      AppNotificationService.instance.showActionAlert(
+        title: 'Leave Request Withdrawn',
+        body: 'The leave request for ${widget.child.fullName} was withdrawn.',
+        type: 'leave_cancelled',
+      );
       await _loadLeaves();
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_friendlyError(e, 'Failed to withdraw'))));
+        SnackBar(content: Text(_friendlyError(e, 'Failed to withdraw'))),
+      );
     }
   }
 
@@ -363,41 +424,58 @@ class _LeaveCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(leave.leaveType.toUpperCase(),
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.primaryDark,
-                        fontSize: 15)),
+                child: Text(
+                  leave.leaveType.toUpperCase(),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primaryDark,
+                    fontSize: 15,
+                  ),
+                ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: _statusColor().withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(999),
                 ),
-                child: Text(leave.status.toUpperCase(),
-                    style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 11,
-                        color: _statusColor())),
+                child: Text(
+                  leave.status.toUpperCase(),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 11,
+                    color: _statusColor(),
+                  ),
+                ),
               ),
             ],
           ),
           const SizedBox(height: 8),
-          _row(Icons.date_range_outlined,
-              '${leave.startDate} → ${leave.endDate}'),
+          _row(
+            Icons.date_range_outlined,
+            '${leave.startDate} → ${leave.endDate}',
+          ),
           if (leave.reason != null && leave.reason!.isNotEmpty) ...[
             const SizedBox(height: 4),
             _row(Icons.description_outlined, leave.reason!),
           ],
           if (leave.rejectionReason != null) ...[
             const SizedBox(height: 4),
-            _row(Icons.cancel_outlined, 'Rejected: ${leave.rejectionReason}',
-                color: const Color(0xFFEF4444)),
+            _row(
+              Icons.cancel_outlined,
+              'Rejected: ${leave.rejectionReason}',
+              color: const Color(0xFFEF4444),
+            ),
           ],
           if (leave.approvedBy != null) ...[
             const SizedBox(height: 4),
-            _row(Icons.person_outline, 'Approved by: ${leave.approvedBy!.name}'),
+            _row(
+              Icons.person_outline,
+              'Approved by: ${leave.approvedBy!.name}',
+            ),
           ],
           if (leave.status == 'pending') ...[
             const SizedBox(height: 4),
@@ -408,7 +486,8 @@ class _LeaveCard extends StatelessWidget {
                 icon: const Icon(Icons.close_rounded, size: 16),
                 label: const Text('Withdraw'),
                 style: TextButton.styleFrom(
-                    foregroundColor: const Color(0xFFEF4444)),
+                  foregroundColor: const Color(0xFFEF4444),
+                ),
               ),
             ),
           ],
@@ -425,8 +504,13 @@ class _LeaveCard extends StatelessWidget {
           Icon(icon, size: 16, color: color ?? AppColors.textSecondary),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(text,
-                style: TextStyle(color: color ?? AppColors.textPrimary, fontSize: 14)),
+            child: Text(
+              text,
+              style: TextStyle(
+                color: color ?? AppColors.textPrimary,
+                fontSize: 14,
+              ),
+            ),
           ),
         ],
       ),

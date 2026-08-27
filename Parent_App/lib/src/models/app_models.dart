@@ -81,11 +81,7 @@ class SubjectInfo {
   final String name;
   final String? code;
 
-  const SubjectInfo({
-    required this.id,
-    required this.name,
-    this.code,
-  });
+  const SubjectInfo({required this.id, required this.name, this.code});
 
   factory SubjectInfo.fromJson(Map<String, dynamic> json) => SubjectInfo(
     id: json['id'] as String,
@@ -200,15 +196,10 @@ class TeacherInfo {
   final String id;
   final String name;
 
-  const TeacherInfo({
-    required this.id,
-    required this.name,
-  });
+  const TeacherInfo({required this.id, required this.name});
 
-  factory TeacherInfo.fromJson(Map<String, dynamic> json) => TeacherInfo(
-    id: json['id'] as String,
-    name: json['name'] as String,
-  );
+  factory TeacherInfo.fromJson(Map<String, dynamic> json) =>
+      TeacherInfo(id: json['id'] as String, name: json['name'] as String);
 }
 
 class ApiLeaveRequest {
@@ -238,36 +229,32 @@ class ApiLeaveRequest {
     required this.createdAt,
   });
 
-  factory ApiLeaveRequest.fromJson(Map<String, dynamic> json) => ApiLeaveRequest(
-    id: json['id'] as String,
-    studentId: json['student_id'] as String,
-    leaveType: json['leave_type'] as String,
-    startDate: json['start_date'] as String,
-    endDate: json['end_date'] as String,
-    reason: json['reason'] as String?,
-    status: json['status'] as String,
-    rejectionReason: json['rejection_reason'] as String?,
-    approvedBy: json['approved_by'] != null
-        ? ApproverInfo.fromJson(json['approved_by'] as Map<String, dynamic>)
-        : null,
-    approvedAt: json['approved_at'] as String?,
-    createdAt: json['created_at'] as String,
-  );
+  factory ApiLeaveRequest.fromJson(Map<String, dynamic> json) =>
+      ApiLeaveRequest(
+        id: json['id'] as String,
+        studentId: json['student_id'] as String,
+        leaveType: json['leave_type'] as String,
+        startDate: json['start_date'] as String,
+        endDate: json['end_date'] as String,
+        reason: json['reason'] as String?,
+        status: json['status'] as String,
+        rejectionReason: json['rejection_reason'] as String?,
+        approvedBy: json['approved_by'] != null
+            ? ApproverInfo.fromJson(json['approved_by'] as Map<String, dynamic>)
+            : null,
+        approvedAt: json['approved_at'] as String?,
+        createdAt: json['created_at'] as String,
+      );
 }
 
 class ApproverInfo {
   final String id;
   final String name;
 
-  const ApproverInfo({
-    required this.id,
-    required this.name,
-  });
+  const ApproverInfo({required this.id, required this.name});
 
-  factory ApproverInfo.fromJson(Map<String, dynamic> json) => ApproverInfo(
-    id: json['id'] as String,
-    name: json['name'] as String,
-  );
+  factory ApproverInfo.fromJson(Map<String, dynamic> json) =>
+      ApproverInfo(id: json['id'] as String, name: json['name'] as String);
 }
 
 // ── Finance ─────────────────────────────────────────────────────────────────
@@ -484,6 +471,17 @@ class ParentNotification {
         metadata: json['metadata'],
         createdAt: json['created_at'] as String,
       );
+
+  ParentNotification copyWith({bool? isRead}) => ParentNotification(
+    id: id,
+    title: title,
+    body: body,
+    type: type,
+    studentId: studentId,
+    isRead: isRead ?? this.isRead,
+    metadata: metadata,
+    createdAt: createdAt,
+  );
 }
 
 class ApiSchoolInfo {
@@ -508,21 +506,22 @@ class ApiSchoolInfo {
   });
 
   /// "Gasabo, Kigali, Rwanda" — skips whichever parts the school left blank.
-  String get location => [district, province, country]
-      .whereType<String>()
-      .where((p) => p.isNotEmpty)
-      .join(', ');
+  String get location => [
+    district,
+    province,
+    country,
+  ].whereType<String>().where((p) => p.isNotEmpty).join(', ');
 
   factory ApiSchoolInfo.fromJson(Map<String, dynamic> json) => ApiSchoolInfo(
-        id: json['id'] as String,
-        name: json['name'] as String,
-        logoUrl: json['logo_url'] as String?,
-        country: json['country'] as String?,
-        province: json['province'] as String?,
-        district: json['district'] as String?,
-        phone: json['phone'] as String?,
-        email: json['email'] as String?,
-      );
+    id: json['id'] as String,
+    name: json['name'] as String,
+    logoUrl: json['logo_url'] as String?,
+    country: json['country'] as String?,
+    province: json['province'] as String?,
+    district: json['district'] as String?,
+    phone: json['phone'] as String?,
+    email: json['email'] as String?,
+  );
 }
 
 class ApiParentProfile {
@@ -555,8 +554,11 @@ class ApiParentProfile {
   });
 
   String get initials {
-    final parts = fullName.trim().split(RegExp(r'\s+'))
-        .where((p) => p.isNotEmpty).toList();
+    final parts = fullName
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .toList();
     if (parts.isEmpty) return '?';
     if (parts.length == 1) return parts.first[0].toUpperCase();
     return (parts.first[0] + parts.last[0]).toUpperCase();
@@ -628,11 +630,11 @@ class ReportTermInfo {
   });
 
   factory ReportTermInfo.fromJson(Map<String, dynamic> json) => ReportTermInfo(
-        id: json['id'] as String,
-        name: json['name'] as String,
-        academicYear: json['academic_year'] as String?,
-        isCurrent: json['is_current'] as bool? ?? false,
-      );
+    id: json['id'] as String,
+    name: json['name'] as String,
+    academicYear: json['academic_year'] as String?,
+    isCurrent: json['is_current'] as bool? ?? false,
+  );
 
   /// "Term 2 · 2026" — matches the display format used across the app.
   String get label => academicYear == null ? name : '$name · $academicYear';
@@ -679,4 +681,3 @@ class ReportsResponse {
             .toList(),
       );
 }
-

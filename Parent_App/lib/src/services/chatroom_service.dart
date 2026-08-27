@@ -1,5 +1,4 @@
 import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../screens/auth/teacher_parent_login_screen.dart';
 import 'api_service.dart';
@@ -30,10 +29,14 @@ class ChatroomService {
         options: firebaseOptions,
       );
       _firebaseAvailable = true;
-      await NotificationService.instance.initialize();
-    } else {
-      debugPrint('[ChatroomService] Firebase skipped — running in mock mode');
-      _firebaseAvailable = false;
+    }
+    await NotificationService.instance.initialize(
+      firebaseEnabled: _firebaseAvailable,
+    );
+    if (!_firebaseAvailable) {
+      debugPrint(
+        '[ChatroomService] Firebase skipped — API notifications remain enabled',
+      );
     }
 
     ApiService.configure(baseUrl: apiBaseUrl);

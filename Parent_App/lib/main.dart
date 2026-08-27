@@ -4,7 +4,7 @@ import 'package:netrack_chatroom/chatroom.dart';
 
 const _apiBaseUrl = String.fromEnvironment(
   'API_URL',
-  defaultValue: 'https://backend.ecareafrica.net',
+  defaultValue: 'https://backend.ecareafrica.net/api/',
 );
 
 void main() async {
@@ -29,6 +29,8 @@ class TestShellApp extends StatelessWidget {
       navigatorKey: ChatroomService.navigatorKey,
       theme: AppTheme.light,
       home: const LaunchScreen(),
+      builder: (context, child) =>
+          AppNotificationOverlay(child: child ?? const SizedBox.shrink()),
     );
   }
 }

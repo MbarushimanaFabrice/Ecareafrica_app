@@ -4,6 +4,7 @@ library netrack_chatroom;
 
 // Core service
 export 'src/services/chatroom_service.dart';
+export 'src/services/app_notification_service.dart';
 
 // Main widget entry point
 export 'src/widgets/chatroom_widget.dart';
@@ -32,6 +33,7 @@ export 'src/screens/parent/attendance/student_profile_screen.dart';
 // Parent school-management modules
 export 'src/screens/parent/modules/fees_screen.dart';
 export 'src/screens/parent/modules/notifications_screen.dart';
+export 'src/widgets/common/app_notification_overlay.dart';
 export 'src/screens/parent/modules/reports_screen.dart';
 export 'src/screens/parent/modules/timetable_screen.dart';
 
