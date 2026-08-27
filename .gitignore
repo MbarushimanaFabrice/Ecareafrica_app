@@ -27,6 +27,7 @@
 **/ios/Runner.xcworkspace/xcshareddata/
 
 # ── Node.js (chat_service) ────────────────────────────────────────────────────
+temp_auto_push.bat
 chat_service/node_modules/
 chat_service/.env
 chat_service/logs/
@@ -35,7 +36,6 @@ chat_service/dist/
 
 # ── IDE ───────────────────────────────────────────────────────────────────────
 .idea/
-.vscode/
 *.swp
 *.swo
 .DS_Store
@@ -49,6 +49,14 @@ Thumbs.db
 **/*.keystore
 **/google-services.json
 **/GoogleService-Info.plist
-**/.env
 **/.env.local
 **/.env.production
+
+# ── Build artifacts ───────────────────────────────────────────────────────────
+**/*.apk
+**/*.aab
+**/*.ipa
+.gitignore
+branch_structure.json
+config.bat
+node_modules
